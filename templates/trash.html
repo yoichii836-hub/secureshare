@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Trash — SecureShare{% endblock %}
+{% block body %}
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-orb">🔐</div>
+      <div class="sb-logo-text">
+        <span class="sb-name">SecureShare</span>
+        <span class="sb-ver">v3.0</span>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section-label">Main</div>
+      <a href="{{ url_for('encrypt.dashboard') }}" class="sb-item">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="{{ url_for('encrypt.trash') }}" class="sb-item active">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        <span>Trash</span>
+      </a>
+    </nav>
+
+    <div class="sb-user">
+      <div class="sb-avatar" style="background:{{ avatar_color }}">{{ username[0].upper() }}</div>
+      <div class="sb-user-info">
+        <div class="sb-username">{{ username }}</div>
+        <div class="sb-email">{{ email }}</div>
+      </div>
+      <a href="{{ url_for('login.logout') }}" class="sb-logout" title="Logout">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">
+          <svg viewBox="0 0 24 24" width="20"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 class="page-ttl">🗑️ Trash Bin</h1>
+          <p class="page-sub">Files moved here can be restored or deleted permanently.</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <a href="{{ url_for('encrypt.dashboard') }}" class="btn-ghost">← Back to Dashboard</a>
+      </div>
+    </header>
+
+    <div class="flash-zone">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}"><span class="alert-dot"></span>{{ msg }}<button onclick="this.parentElement.remove()" class="alert-close">✕</button></div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+    </div>
+
+    <div class="files-section">
+      <div class="files-header">
+        <div class="files-title">Trash Files <span class="files-count">{{ files|length }}</span></div>
+      </div>
+
+      {% if files %}
+      <div class="files-table-wrap glass">
+        <table class="files-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Size</th>
+              <th>Deleted At</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for file in files %}
+            <tr class="ft-row">
+              <td>
+                <div class="ft-name-cell">
+                  <div class="ft-thumb-sm">🗑️</div>
+                  <div>
+                    <div class="ft-fn">{{ file['original_name'] }}</div>
+                    <div class="ft-ext">.{{ file['file_type'] or 'file' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="tc-muted">{% set s=file['file_size'] %}{% if s<1024 %}{{s}}B{% elif s<1048576 %}{{(s/1024)|round(1)}}KB{% else %}{{(s/1048576)|round(1)}}MB{% endif %}</td>
+              <td class="tc-muted tc-mono">{{ file['deleted_at']|string|truncate(16,True,'') }}</td>
+              <td>
+                <div class="ft-actions">
+                  <form method="POST" action="{{ url_for('encrypt.restore', file_id=file['id']) }}" style="display:inline">
+                    <button type="submit" class="btn-ghost" style="padding:6px 10px; font-size:0.76rem;">♻️ Restore</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('encrypt.delete_permanent', file_id=file['id']) }}" onsubmit="return confirm('Permanently delete this file? This cannot be undone.')" style="display:inline">
+                    <button type="submit" class="btn-ghost" style="padding:6px 10px; font-size:0.76rem; border-color:rgba(248,81,73,0.4); color:#f85149;">❌ Delete Permanently</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state glass">
+        <div class="es-anim">♻️</div>
+        <h3>Trash is empty</h3>
+        <p>No deleted files right now.</p>
+        <a href="{{ url_for('encrypt.dashboard') }}" class="btn-primary-neon">Go to Dashboard</a>
+      </div>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

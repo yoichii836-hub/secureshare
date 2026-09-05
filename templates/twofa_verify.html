@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}2FA Verify — SecureShare{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <div class="auth-glow glow-green"></div>
+  <div class="auth-wrap">
+    <div class="auth-card glass">
+      <div class="auth-brand">
+        <div class="brand-orb">🛡️</div>
+        <h1>Two-Factor Auth</h1>
+        <p>Enter the code from your authenticator app</p>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}">{{ msg }}</div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+      <form method="POST" class="auth-form">
+        <div class="field">
+          <label>6-digit code</label>
+          <div class="field-inner">
+            <svg class="field-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <input type="text" name="token" placeholder="000000" maxlength="6" required pattern="[0-9]{6}" autofocus style="letter-spacing:0.3em;font-family:var(--mono);font-size:1.2rem;text-align:center;">
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-neon">Verify →</button>
+      </form>
+      <a href="{{ url_for('login.login') }}" class="btn-ghost" style="display:block;text-align:center;margin-top:12px;">← Back to Login</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,467 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — SecureShare{% endblock %}
+{% block body %}
+<div class="app">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-orb">🔐</div>
+      <div class="sb-logo-text">
+        <span class="sb-name">SecureShare</span>
+        <span class="sb-ver"></span>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section-label">Main</div>
+      <a href="{{ url_for('encrypt.dashboard') }}" class="sb-item active">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="sb-item" onclick="openUploadModal();return false;">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>Upload File</span>
+      </a>
+      <a href="{{ url_for('encrypt.trash') }}" class="sb-item">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        <span>Trash{% if deleted_count and deleted_count > 0 %} ({{ deleted_count }}){% endif %}</span>
+      </a>
+
+      <div class="sb-section-label" style="margin-top:20px;">Security</div>
+      {% if user and user['twofa_enabled'] %}
+      <form method="POST" action="{{ url_for('twofa.disable_2fa_route') }}" onsubmit="return confirm('Disable 2FA?')">
+        <button type="submit" class="sb-item sb-btn">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>2FA Enabled ✅</span>
+        </button>
+      </form>
+      {% else %}
+      <a href="{{ url_for('twofa.setup_2fa') }}" class="sb-item">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Enable 2FA</span>
+      </a>
+      {% endif %}
+    </nav>
+
+    <!-- Storage -->
+    <div class="sb-storage">
+      <div class="sb-storage-label">
+        <span>Storage</span>
+        <span class="sb-storage-pct">{{ storage_pct }}%</span>
+      </div>
+      <div class="sb-storage-bar">
+        <div class="sb-storage-fill" style="width:{{ storage_pct }}%"></div>
+      </div>
+      <div class="sb-storage-info">
+        {% if total_storage < 1048576 %}{{ (total_storage/1024)|round(1) }} KB{% else %}{{ (total_storage/1048576)|round(1) }} MB{% endif %}
+        / 100 MB used
+      </div>
+      {% if storage_pct >= quota_warn_2 %}
+      <div class="quota-badge quota-badge-danger">🚨 Critical: {{ storage_pct }}% used</div>
+      {% elif storage_pct >= quota_warn_1 %}
+      <div class="quota-badge quota-badge-warn">⚠ Warning: {{ storage_pct }}% used</div>
+      {% endif %}
+    </div>
+
+    <!-- User -->
+    <div class="sb-user">
+      <div class="sb-avatar" style="background:{{ avatar_color }}">{{ username[0].upper() }}</div>
+      <div class="sb-user-info">
+        <div class="sb-username">{{ username }}</div>
+        <div class="sb-email">{{ email }}</div>
+      </div>
+      <a href="{{ url_for('login.logout') }}" class="sb-logout" title="Logout">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">
+          <svg viewBox="0 0 24 24" width="20"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" class="search-ico"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <form method="GET" action="{{ url_for('encrypt.dashboard') }}">
+            <input type="text" name="q" value="{{ search }}" placeholder="Search files…" class="search-input" autocomplete="off">
+          </form>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <!-- View Toggle -->
+        <div class="view-toggle">
+          <a href="?view=grid{% if search %}&q={{ search }}{% endif %}" class="view-btn {% if view=='grid' %}active{% endif %}" title="Grid">
+            <svg viewBox="0 0 24 24" width="16"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          </a>
+          <a href="?view=list{% if search %}&q={{ search }}{% endif %}" class="view-btn {% if view=='list' %}active{% endif %}" title="List">
+            <svg viewBox="0 0 24 24" width="16"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1.5"/><circle cx="3" cy="12" r="1.5"/><circle cx="3" cy="18" r="1.5"/></svg>
+          </a>
+        </div>
+        <!-- Notifications -->
+        <div class="notif-wrap">
+          <button class="notif-btn" onclick="toggleNotifs()" id="notifBtn">
+            <svg viewBox="0 0 24 24" width="20"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+            {% if unread_count > 0 %}<span class="notif-badge">{{ unread_count }}</span>{% endif %}
+          </button>
+          <div class="notif-panel glass" id="notifPanel">
+            <div class="notif-header">
+              <span>Notifications</span>
+              <button onclick="readAll(true)" class="notif-read-all">Read & clear</button>
+            </div>
+            <div class="notif-list">
+              {% for n in notifications %}
+              <div class="notif-item {% if not n['is_read'] %}unread{% endif %}">
+                <div class="notif-dot notif-dot-{{ n['type'] }}"></div>
+                <div>
+                  <div class="notif-title">{{ n['title'] }}</div>
+                  <div class="notif-msg">{{ n['message'] }}</div>
+                  <div class="notif-time">{{ n['created_at'] | string | truncate(16,True,'') }}</div>
+                </div>
+              </div>
+              {% else %}
+              <div class="notif-empty">No notifications yet</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <button class="btn-upload-top" onclick="openUploadModal()">+ Upload</button>
+      </div>
+    </header>
+
+    <!-- Flash -->
+    <div class="flash-zone">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}"><span class="alert-dot"></span>{{ msg }}<button onclick="this.parentElement.remove()" class="alert-close">✕</button></div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card sc-green">
+        <div class="sc-icon">📁</div>
+        <div class="sc-body">
+          <div class="sc-val">{{ file_count }}</div>
+          <div class="sc-label">Total Files</div>
+        </div>
+        <div class="sc-glow"></div>
+      </div>
+      <div class="stat-card sc-blue">
+        <div class="sc-icon">💾</div>
+        <div class="sc-body">
+          <div class="sc-val">
+            {% if total_storage < 1048576 %}{{ (total_storage/1024)|round(1) }}KB
+            {% else %}{{ (total_storage/1048576)|round(1) }}MB{% endif %}
+          </div>
+          <div class="sc-label">Storage Used</div>
+        </div>
+        <div class="sc-glow"></div>
+      </div>
+      <div class="stat-card sc-purple">
+        <div class="sc-icon">🔒</div>
+        <div class="sc-body">
+          <div class="sc-val">AES-256</div>
+          <div class="sc-label">Encryption</div>
+        </div>
+        <div class="sc-glow"></div>
+      </div>
+      <div class="stat-card sc-orange">
+        <div class="sc-icon">🛡️</div>
+        <div class="sc-body">
+          <div class="sc-val">{% if user and user['twofa_enabled'] %}ON{% else %}OFF{% endif %}</div>
+          <div class="sc-label">2FA Status</div>
+        </div>
+        <div class="sc-glow"></div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+      <div class="chart-card glass">
+        <div class="chart-title">📈 Upload Activity (14 days)</div>
+        <canvas id="trendChart" height="120"></canvas>
+      </div>
+      <div class="chart-card glass" style="max-width:280px;">
+        <div class="chart-title">📊 File Types</div>
+        <canvas id="typeChart" height="160"></canvas>
+      </div>
+    </div>
+
+    <!-- Files Section -->
+    <div class="files-section">
+      <div class="files-header">
+        <div class="files-title">
+          {% if search %}
+            Results for "<b>{{ search }}</b>" — {{ file_count }} found
+          {% else %}
+            My Encrypted Files
+            <span class="files-count">{{ file_count }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if files %}
+        {% if view == 'grid' %}
+        <!-- GRID VIEW -->
+        <div class="files-grid">
+          {% for file in files %}
+          <div class="file-card glass" data-id="{{ file['id'] }}">
+            <div class="fc-thumb">
+              {% set ext = file['file_type'] or '' %}
+              {% if file['thumbnail_name'] %}
+                <img src="{{ url_for('encrypt.thumbnail', file_id=file['id']) }}" alt="thumb" class="fc-img" loading="lazy">
+              {% else %}
+                <div class="fc-icon-big">
+                  {% if ext in ['png','jpg','jpeg','gif'] %}🖼️
+                  {% elif ext=='pdf' %}📄{% elif ext in ['docx','txt'] %}📝
+                  {% elif ext=='xlsx' %}📊{% elif ext=='zip' %}🗜️
+                  {% elif ext=='mp4' %}🎬{% elif ext=='mp3' %}🎵
+                  {% elif ext=='pptx' %}📑{% elif ext=='csv' %}📋
+                  {% else %}📁{% endif %}
+                </div>
+              {% endif %}
+              <div class="fc-overlay">
+                {% if ext in ['png','jpg','jpeg','gif','pdf','txt','webp'] %}
+                <a href="{{ url_for('encrypt.preview', file_id=file['id']) }}" class="fc-ov-btn" title="Preview" target="_blank">👁</a>
+                {% endif %}
+                <a href="{{ url_for('encrypt.download', file_id=file['id']) }}" class="fc-ov-btn" title="Download">⬇</a>
+                <a href="{{ url_for('share.create_share', file_id=file['id']) }}" class="fc-ov-btn" title="Share">🔗</a>
+              </div>
+            </div>
+            <div class="fc-body">
+              <div class="fc-name" title="{{ file['original_name'] }}">{{ file['original_name'] }}</div>
+              <div class="fc-meta">
+                <span>{% set s=file['file_size'] %}{% if s<1024 %}{{s}}B{% elif s<1048576 %}{{(s/1024)|round(1)}}KB{% else %}{{(s/1048576)|round(1)}}MB{% endif %}</span>
+                <span>{{ file['uploaded_at']|string|truncate(10,True,'') }}</span>
+              </div>
+              <div class="fc-actions">
+                <form method="POST" action="{{ url_for('encrypt.delete', file_id=file['id']) }}" onsubmit="return confirm('Delete this file?')" style="display:inline">
+                  <button type="submit" class="fc-del">🗑 Move to Bin</button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% else %}
+        <!-- LIST VIEW -->
+        <div class="files-table-wrap glass">
+          <table class="files-table">
+            <thead><tr>
+              <th>File</th><th>Size</th><th>Downloads</th><th>Uploaded</th><th>Actions</th>
+            </tr></thead>
+            <tbody>
+              {% for file in files %}
+              <tr class="ft-row">
+                <td>
+                  <div class="ft-name-cell">
+                    <div class="ft-thumb-sm">
+                      {% set ext = file['file_type'] or '' %}
+                      {% if file['thumbnail_name'] %}<img src="{{ url_for('encrypt.thumbnail', file_id=file['id']) }}" class="ft-thumb-img">
+                      {% else %}
+                        {% if ext in ['png','jpg','jpeg'] %}🖼️{% elif ext=='pdf' %}📄{% elif ext in ['docx','txt'] %}📝{% elif ext=='xlsx' %}📊{% elif ext=='zip' %}🗜️{% elif ext=='mp4' %}🎬{% elif ext=='mp3' %}🎵{% else %}📁{% endif %}
+                      {% endif %}
+                    </div>
+                    <div>
+                      <div class="ft-fn">{{ file['original_name'] }}</div>
+                      <div class="ft-ext">.{{ file['file_type'] or 'file' }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="tc-muted">{% set s=file['file_size'] %}{% if s<1024 %}{{s}}B{% elif s<1048576 %}{{(s/1024)|round(1)}}KB{% else %}{{(s/1048576)|round(1)}}MB{% endif %}</td>
+                <td class="tc-muted">{{ file['download_count'] }}×</td>
+                <td class="tc-muted tc-mono">{{ file['uploaded_at']|string|truncate(16,True,'') }}</td>
+                <td>
+                  <div class="ft-actions">
+                    {% if (file['file_type'] or '') in ['png','jpg','jpeg','gif','pdf','txt','webp'] %}
+                    <a href="{{ url_for('encrypt.preview', file_id=file['id']) }}" class="fa-btn" title="Preview" target="_blank">👁️</a>
+                    {% endif %}
+                    <a href="{{ url_for('encrypt.download', file_id=file['id']) }}" class="fa-btn" title="Download">⬇️</a>
+                    <a href="{{ url_for('share.create_share', file_id=file['id']) }}" class="fa-btn" title="Share">🔗</a>
+                    <form method="POST" action="{{ url_for('encrypt.delete', file_id=file['id']) }}" onsubmit="return confirm('Delete?')" style="display:inline">
+                      <button type="submit" class="fa-btn fa-del" title="Move to Bin">🗑️</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+
+      {% else %}
+      <div class="empty-state glass">
+        <div class="es-anim">📭</div>
+        <h3>{% if search %}No files match "{{ search }}"{% else %}No files yet{% endif %}</h3>
+        <p>{% if search %}Try a different search term.{% else %}Upload your first encrypted file to get started!{% endif %}</p>
+        {% if not search %}<button class="btn-primary-neon" onclick="openUploadModal()">+ Upload First File</button>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Activity Log -->
+    {% if activity %}
+    <div class="activity-section glass">
+      <div class="act-head">
+        <div class="act-title">🕒 Recent Activity</div>
+        <form method="POST" action="{{ url_for('encrypt.clear_recent_activity') }}" onsubmit="return confirm('Clear all recent activity?')">
+          <button type="submit" class="btn-ghost act-clear-btn">Clear</button>
+        </form>
+      </div>
+      <div class="act-list">
+        {% for a in activity %}
+        <div class="act-item">
+          <div class="act-dot act-{{ a['action'] }}"></div>
+          <div class="act-body">
+            <span class="act-action">{{ a['action'].replace('_',' ').title() }}</span>
+            {% if a['details'] %}<span class="act-detail"> — {{ a['details'] }}</span>{% endif %}
+          </div>
+          <div class="act-time">{{ a['created_at']|string|truncate(16,True,'') }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if share_access %}
+    <div class="activity-section glass" style="margin-top:16px;">
+      <div class="act-title">🔍 Share Access Audit</div>
+      <div class="act-list">
+        {% for a in share_access %}
+        <div class="act-item">
+          <div class="act-dot" style="background:{% if a['status']=='success' %}#2ea44f{% else %}#f85149{% endif %};"></div>
+          <div class="act-body">
+            <span class="act-action">{{ a['action'].replace('_',' ').title() }}</span>
+            <span class="act-detail"> — {{ a['original_name'] }} · {{ a['status'].upper() }}</span>
+            {% if a['details'] %}<span class="act-detail"> · {{ a['details'] }}</span>{% endif %}
+            {% if a['ip_address'] %}<span class="act-detail"> · IP {{ a['ip_address'] }}</span>{% endif %}
+          </div>
+          <div class="act-time">{{ a['created_at']|string|truncate(16,True,'') }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+
+<!-- ===== UPLOAD MODAL ===== -->
+<div class="modal-backdrop" id="uploadBackdrop" onclick="closeUploadModal(event)">
+  <div class="modal glass" id="uploadModal">
+    <div class="modal-header">
+      <h2>🔒 Encrypt & Upload</h2>
+      <button class="modal-x" onclick="closeUploadModalDirect()">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('encrypt.upload') }}" enctype="multipart/form-data" id="uploadForm" data-vercel="{{ '1' if config.get('IS_VERCEL') else '0' }}">
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="dz-anim" id="dzAnim">
+          <div class="dz-circle"></div>
+          <div class="dz-ico">📂</div>
+        </div>
+        <p class="dz-title">Drop file here or click to browse</p>
+        <p class="dz-sub">PDF · PNG · JPG · DOCX · XLSX · ZIP · MP4 · MP3 — max 100MB</p>
+        <input type="file" id="fileInput" name="file" class="file-inp" required>
+        <div id="fileChosen" class="file-chosen hidden"></div>
+      </div>
+      <div class="upload-info-pills">
+        <span>🔑 AES-256-CBC</span><span>🎲 Unique key per file</span><span>🛡️ Encrypted before upload</span>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-ghost" onclick="closeUploadModalDirect()">Cancel</button>
+        <button type="submit" class="btn-primary-neon">🔒 Encrypt & Upload</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+// Charts
+const tLabels = {{ trend_labels | tojson }};
+const tVals   = {{ trend_values | tojson }};
+const tyLabels= {{ type_labels | tojson }};
+const tyVals  = {{ type_values | tojson }};
+
+// Trend chart
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: tLabels.length ? tLabels : ['No data'],
+    datasets: [{
+      data: tVals.length ? tVals : [0],
+      borderColor: '#2ea44f',
+      backgroundColor: 'rgba(46,164,79,0.08)',
+      tension: 0.4, fill: true, pointBackgroundColor: '#2ea44f',
+      pointRadius: 4, pointHoverRadius: 6, borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true, plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color:'#6e7681', font:{size:11} }, grid: { color:'rgba(255,255,255,0.04)' } },
+      y: { ticks: { color:'#6e7681', font:{size:11} }, grid: { color:'rgba(255,255,255,0.04)' }, beginAtZero:true }
+    }
+  }
+});
+
+// Type doughnut
+if(tyLabels.length){
+  new Chart(document.getElementById('typeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: tyLabels,
+      datasets: [{ data: tyVals,
+        backgroundColor: ['#2ea44f','#388bfd','#a371f7','#e3b341','#f78166','#3fb950','#58a6ff'],
+        borderColor: '#161b22', borderWidth: 2 }]
+    },
+    options: {
+      responsive: true, cutout: '65%',
+      plugins: { legend: { position: 'bottom', labels: { color:'#8b949e', font:{size:11}, padding:10 } } }
+    }
+  });
+}
+
+// Notifications
+function toggleNotifs(){
+  const p = document.getElementById('notifPanel');
+  const opening = !p.classList.contains('open');
+  p.classList.toggle('open');
+  if(opening){
+    readAll(false);
+  }
+}
+function readAll(closePanel=true){
+  fetch('{{ url_for("encrypt.mark_notifications_read") }}', {method:'POST'});
+  document.querySelectorAll('.notif-item.unread').forEach(el=>el.classList.remove('unread'));
+  const b = document.querySelector('.notif-badge');
+  if(b) b.remove();
+  const list = document.querySelector('.notif-list');
+  if(list){
+    list.innerHTML = '<div class="notif-empty">No notifications yet</div>';
+  }
+  if(closePanel){
+    document.getElementById('notifPanel').classList.remove('open');
+  }
+}
+document.addEventListener('click', function(e){
+  const wrap = document.querySelector('.notif-wrap');
+  if(wrap && !wrap.contains(e.target)) document.getElementById('notifPanel').classList.remove('open');
+});
+
+// Storage bar animation
+window.addEventListener('load', () => {
+  setTimeout(()=>{ const f=document.querySelector('.sb-storage-fill'); if(f){const w=f.style.width;f.style.width='0';setTimeout(()=>f.style.width=w,50);} }, 300);
+});
+</script>
+{% endblock %}

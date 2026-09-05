@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Login — SecureShare{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <div class="auth-particles" id="particles"></div>
+  <div class="auth-glow glow-green"></div>
+  <div class="auth-glow glow-blue"></div>
+
+  <div class="auth-wrap">
+    <div class="auth-card glass">
+      <div class="auth-brand">
+        <div class="brand-orb">🔐</div>
+        <h1>SecureShare</h1>
+        <p>Military-grade encrypted file storage</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}"><span class="alert-dot"></span>{{ msg }}</div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+
+      <form method="POST" class="auth-form" id="loginForm">
+        <div class="field">
+          <label>Username</label>
+          <div class="field-inner">
+            <svg class="field-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            <input type="text" name="username" placeholder="Enter username" required autocomplete="username">
+          </div>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <div class="field-inner">
+            <svg class="field-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" name="password" id="pwdInput" placeholder="Enter password" required autocomplete="current-password">
+            <button type="button" class="eye-btn" onclick="togglePwd('pwdInput',this)">
+              <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-neon">
+          <span>Sign In</span>
+          <svg viewBox="0 0 24 24" width="18"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </form>
+
+      <div class="auth-sep"><span>New here?</span></div>
+      <a href="{{ url_for('register.register') }}" class="btn-ghost">Create Account →</a>
+    </div>
+
+    <div class="auth-badges">
+      <span class="badge">🔒 AES-256</span>
+      <span class="badge">🛡️ 2FA Ready</span>
+      <span class="badge">🔗 Secure Sharing</span>
+      <span class="badge">👁️ File Preview</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Floating particles background
+const c = document.getElementById('particles');
+for(let i=0;i<18;i++){
+  const p=document.createElement('div');
+  p.className='particle';
+  p.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*8}s;animation-duration:${6+Math.random()*6}s;width:${2+Math.random()*4}px;height:${2+Math.random()*4}px;opacity:${0.1+Math.random()*0.3}`;
+  c.appendChild(p);
+}
+</script>
+{% endblock %}

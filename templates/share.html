@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}Share File — SecureShare{% endblock %}
+{% block body %}
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-orb">🔐</div>
+      <div class="sb-logo-text"><span class="sb-name">SecureShare</span><span class="sb-ver">v3.0</span></div>
+    </div>
+    <nav class="sb-nav">
+      <a href="{{ url_for('encrypt.dashboard') }}" class="sb-item">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        <span>Back to Dashboard</span>
+      </a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div>
+          <h1 class="page-ttl">Share File</h1>
+          <p class="page-sub">{{ file['original_name'] }}</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="flash-zone">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}"><span class="alert-dot"></span>{{ msg }}</div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+    </div>
+
+    {% if new_share_url %}
+    <div class="share-success-card glass">
+      <div class="ssc-icon">✅</div>
+      <div class="ssc-body">
+        <div class="ssc-title">Share link created!</div>
+        <div class="share-url-row">
+          <input type="text" class="share-url-inp" id="shareUrlInp" value="{{ new_share_url }}" readonly>
+          <button class="btn-primary-neon btn-sm" onclick="copyUrl()">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Create Share Form -->
+    <div class="section-card glass">
+      <div class="sc-hdr">🔗 Create Share Link</div>
+      <form method="POST" class="share-form">
+        <div class="sf-grid">
+          <div class="field">
+            <label>Link Expiry</label>
+            <select name="expiry_hours" class="form-sel">
+              {% for h in expiry_options %}
+              <option value="{{ h }}" {% if h == 24 %}selected{% endif %}>{{ expiry_label(h) }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>Max Downloads</label>
+            <select name="max_downloads" class="form-sel">
+              <option value="1">1 time</option>
+              <option value="5">5 times</option>
+              <option value="10" selected>10 times</option>
+              <option value="50">50 times</option>
+              <option value="0">Unlimited</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Share with (email — optional)</label>
+            <div class="field-inner">
+              <svg class="field-ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
+              <input type="email" name="share_email" placeholder="recipient@email.com">
+            </div>
+          </div>
+          <div class="field">
+            <label>Password protect (optional)</label>
+            <div class="field-inner">
+              <svg class="field-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input type="password" name="share_password" placeholder="Leave blank for no password">
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-neon">🔗 Generate Link</button>
+      </form>
+    </div>
+
+    <!-- Existing Shares -->
+    {% if shares %}
+    <div class="section-card glass">
+      <div class="sc-hdr">📋 Active Links ({{ shares|length }})</div>
+      <div class="files-table-wrap">
+        <table class="files-table">
+          <thead><tr><th>Created</th><th>Expires</th><th>Downloads</th><th>Status</th><th>Protected</th><th>Link</th><th>Delete</th></tr></thead>
+          <tbody>
+            {% for s in shares %}
+            <tr class="ft-row {% if s['is_expired'] %}row-expired{% endif %}">
+              <td class="tc-muted tc-mono">{{ s['created_at']|string|truncate(16,True,'') }}</td>
+              <td class="tc-muted tc-mono">{{ s['expires_at']|string|truncate(16,True,'') }}</td>
+              <td class="tc-muted">{{ s['download_count'] }}/{% if s['max_downloads'] %}{{ s['max_downloads'] }}{% else %}∞{% endif %}</td>
+              <td>
+                {% if s['is_expired'] %}
+                <span class="badge-pill" style="background:#f8514933;color:#f85149;">Expired</span>
+                {% elif s['is_limit_reached'] %}
+                <span class="badge-pill" style="background:#f0883e33;color:#f0883e;">Limit reached</span>
+                {% elif s['is_active_now'] %}
+                <span class="badge-pill badge-green">Active</span>
+                {% else %}
+                <span class="badge-pill badge-gray">Inactive</span>
+                {% endif %}
+              </td>
+              <td>{% if s['password_hash'] %}<span class="badge-pill badge-green">🔒 Yes</span>{% else %}<span class="badge-pill badge-gray">No</span>{% endif %}</td>
+              <td>
+                <input type="text" class="share-mini-inp" value="{{ request.host_url }}s/{{ s['share_token'] }}" readonly onclick="this.select()">
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('share.delete_share_link', share_id=s['id']) }}" onsubmit="return confirm('Delete?')">
+                  <button type="submit" class="fa-btn fa-del">🗑️</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function copyUrl(){
+  const i=document.getElementById('shareUrlInp');
+  i.select(); document.execCommand('copy');
+  const b=document.querySelector('.share-url-row .btn-primary-neon');
+  if(b){b.textContent='✅ Copied!';setTimeout(()=>b.textContent='📋 Copy',2000);}
+}
+</script>
+{% endblock %}

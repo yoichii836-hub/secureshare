@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Link Error — SecureShare{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <div class="auth-glow glow-green"></div>
+  <div class="auth-wrap">
+    <div class="auth-card glass" style="text-align:center;">
+      <div style="font-size:3.5rem;margin-bottom:16px;filter:grayscale(0.3);">⚠️</div>
+      <h2 style="margin-bottom:10px;color:#f85149;font-size:1.3rem;">Link Unavailable</h2>
+      <p style="color:#8b949e;margin-bottom:28px;line-height:1.7;">{{ error }}</p>
+      <a href="{{ url_for('login.login') }}" class="btn-primary-neon" style="display:inline-flex;">Go to Login →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

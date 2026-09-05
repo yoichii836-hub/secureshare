@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Setup 2FA — SecureShare{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <div class="auth-glow glow-purple"></div>
+  <div class="auth-wrap">
+    <div class="auth-card glass" style="max-width:460px;">
+      <div class="auth-brand">
+        <div class="brand-orb" style="background:linear-gradient(135deg,#a371f7,#388bfd);">🛡️</div>
+        <h1>Setup 2FA</h1>
+        <p>Scan QR code with Google Authenticator</p>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}">{{ msg }}</div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+      {% if qr_b64 %}
+      <div style="text-align:center;margin:20px 0;">
+        <img src="data:image/png;base64,{{ qr_b64 }}" style="border-radius:12px;border:2px solid #30363d;" width="180">
+      </div>
+      {% endif %}
+      <div class="twofa-secret">
+        <span class="twofa-label">Manual key:</span>
+        <code class="twofa-code">{{ secret }}</code>
+      </div>
+      <form method="POST" class="auth-form">
+        <div class="field">
+          <label>Enter 6-digit code from app</label>
+          <div class="field-inner">
+            <svg class="field-ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <input type="text" name="token" placeholder="000000" maxlength="6" required pattern="[0-9]{6}" style="letter-spacing:0.3em;font-family:var(--mono);font-size:1.1rem;text-align:center;">
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-neon">✅ Activate 2FA</button>
+      </form>
+      <a href="{{ url_for('encrypt.dashboard') }}" class="btn-ghost" style="display:block;text-align:center;margin-top:12px;">← Back</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

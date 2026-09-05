@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Register — SecureShare{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <div class="auth-particles" id="particles"></div>
+  <div class="auth-glow glow-purple"></div>
+  <div class="auth-glow glow-green" style="right:10%;left:auto;"></div>
+
+  <div class="auth-wrap">
+    <div class="auth-card glass" style="max-width:460px;">
+      <div class="auth-brand">
+        <div class="brand-orb" style="background:linear-gradient(135deg,#a371f7,#388bfd);">🛡️</div>
+        <h1>Create Account</h1>
+        <p>Join SecureShare — free forever</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}"><span class="alert-dot"></span>{{ msg }}</div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+
+      <form method="POST" class="auth-form">
+        <div class="field-row">
+          <div class="field">
+            <label>Username</label>
+            <div class="field-inner">
+              <svg class="field-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+              <input type="text" name="username" placeholder="Min 3 chars" required minlength="3">
+            </div>
+          </div>
+          <div class="field">
+            <label>Email</label>
+            <div class="field-inner">
+              <svg class="field-ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
+              <input type="email" name="email" placeholder="you@email.com" required>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <div class="field-inner">
+            <svg class="field-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" name="password" id="p1" placeholder="Min 8 characters" required minlength="8" oninput="checkStr(this.value)">
+            <button type="button" class="eye-btn" onclick="togglePwd('p1',this)">
+              <svg viewBox="0 0 24 24" width="16"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="str-bar"><div id="strFill" class="str-fill"></div></div>
+          <span id="strLabel" class="str-lbl"></span>
+        </div>
+        <div class="field">
+          <label>Confirm Password</label>
+          <div class="field-inner">
+            <svg class="field-ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            <input type="password" name="confirm_password" placeholder="Repeat password" required>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary-neon">
+          <span>Create Account</span>
+          <svg viewBox="0 0 24 24" width="18"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </form>
+
+      <div class="auth-sep"><span>Already have an account?</span></div>
+      <a href="{{ url_for('login.login') }}" class="btn-ghost">Sign In →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const c=document.getElementById('particles');
+for(let i=0;i<18;i++){const p=document.createElement('div');p.className='particle';p.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*8}s;animation-duration:${6+Math.random()*6}s;width:${2+Math.random()*4}px;height:${2+Math.random()*4}px;opacity:${0.1+Math.random()*0.3}`;c.appendChild(p);}
+</script>
+{% endblock %}
